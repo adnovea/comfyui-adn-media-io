@@ -1,0 +1,12 @@
+[
+    "ADN_Image_Loader_Node",
+    "ADN_Image_Loader_Batch_Node",
+    "ADN_Image_Saver_Node",
+    "ADN_Audio_Loader_Node",
+    "ADN_Audio_Saver_Node",
+    "ADN_Video_Loader_Node",
+    "ADN_Video_Saver_Node",
+    "ADN_Image_Metadata_Builder_Node",
+    "ADN_Image_Metadata_Helper_Node",
+    "ADN_OSM_Locator_Node"
+]
