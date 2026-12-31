@@ -24,7 +24,6 @@ import {
     parseFolderSpec,
     buildViewUrl,
     watchWidgetValue,
-    syncNodeFolderFiles,
 } from "./folder_io.js";
 
 const VIDEO_INFO_LABEL_HEIGHT = 18;
@@ -32,7 +31,8 @@ let activeVideoMenuContext = null;
 const videoInfoCache = new Map();
 
 /**
- * Formats duration in seconds and integer frame rate into "M:SS - XXfps" (e.g., "3:51 - 10fps").
+ * Formats duration in seconds and integer frame rate into "M:SS / XXfps" (e.g., "3:51 - 10fps").
+ * change into "XXfps" (e.g., "10fps").
  */
 function formatVideoInfo(durationSec, fpsVal) {
     const roundedFps = Math.round(Number(fpsVal) || 0);
@@ -40,7 +40,8 @@ function formatVideoInfo(durationSec, fpsVal) {
     const totalSec = Math.max(0, Math.round(Number(durationSec) || 0));
     const minutes = Math.floor(totalSec / 60);
     const seconds = String(totalSec % 60).padStart(2, "0");
-    return `${minutes}:${seconds} - ${roundedFps}fps`;
+    return `${roundedFps}fps`;
+//    return `${minutes}:${seconds} / ${roundedFps}fps`;
 }
 
 /**
@@ -127,7 +128,11 @@ function ensureVideoPreviewWidget(node) {
         flex: "0 0 auto",
         textAlign: "center",
         display: "none",
-        userSelect: "none",
+        userSelect: "text",
+        width: "100%",
+        overflow: "hidden",
+        textOverflow: "ellipsis",
+        whiteSpace: "nowrap",
     });
 
     videoWrapper.appendChild(videoEl);
@@ -178,12 +183,16 @@ function updateMainVideoPlayerSource(node, filename, subfolder = "", type = "inp
     const folderSpec = subfolder ? `${type}/${subfolder}` : type;
     fetchCachedVideoInfo(folderSpec, filename, bypassCache).then((infoText) => {
         if (videoEl.dataset.rawFile !== cacheKey) return;
-        if (infoText) {
-            infoEl.textContent = infoText;
+        const suffix = node.comfyClass === "ADN_Video_Saver_Node" ? filename : "";
+        const combined = [infoText, suffix].filter(Boolean).join(" / ");
+        if (combined) {
+            infoEl.textContent = combined;
+            infoEl.title = combined;
             infoEl.style.display = "block";
         } else {
             infoEl.style.display = "none";
             infoEl.textContent = "";
+            infoEl.title = "";
         }
         app.graph?.setDirtyCanvas(true, true);
     });
@@ -389,10 +398,12 @@ app.registerExtension({
                 };
 
                 node._adnOnFolderUpdated = (state) => {
+                    activeVideoMenuContext = { node, subFolderWidget, videoFileWidget };
                     updateMainVideoPlayerSource(node, videoFileWidget.value, state.subfolder, state.rootType);
                 };
 
                 watchWidgetValue(videoFileWidget, (newFile) => {
+                    activeVideoMenuContext = { node, subFolderWidget, videoFileWidget };
                     const state = node._adnFolderState || parseFolderSpec(subFolderWidget.value);
                     updateMainVideoPlayerSource(node, newFile, state.subfolder, state.rootType);
                 });
@@ -406,12 +417,6 @@ app.registerExtension({
                 return origOnSelected ? origOnSelected.apply(this, arguments) : undefined;
             };
 
-            const origConfigure = node.configure;
-            node.configure = function () {
-                const res = origConfigure ? origConfigure.apply(this, arguments) : undefined;
-                syncNodeFolderFiles(node, true);
-                return res;
-            };
         }
 
         if (node.comfyClass === "ADN_Video_Saver_Node") {
@@ -430,5 +435,6 @@ app.registerExtension({
                 return res;
             };
         }
+        
     },
 });

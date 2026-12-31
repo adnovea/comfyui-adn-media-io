@@ -1,7 +1,7 @@
 [project]
 name = "comfyui-adn-media-io"
-description = "ComfyUI custom nodes for loading and saving image, audio, and video files with full metadata, workflow embedding, and geotagging support."
-version = "1.0.0"
+description = "Image, Audio and Video loader/saver custom nodes for ComfyUI with metadata and geotagging support"
+version = "1.0.1"
 license = { file = "LICENSE" }
 dependencies = [] # e.g., ["numpy", "opencv-python", "soundfile", "av"] if you use external libraries
 

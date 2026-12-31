@@ -445,12 +445,17 @@ export async function syncNodeFolderFiles(node, preserveSelection = false) {
     const fileWidget = config.fileWidget ? node.widgets?.find((w) => w.name === config.fileWidget) : null;
     if (!folderWidget) return null;
 
+    // Track request sequence per node so stale async responses never overwrite newer state
+    node._adnSyncSeq = (node._adnSyncSeq || 0) + 1;
+    const currentSeq = node._adnSyncSeq;
+
     const folderSpec = folderWidget.value || config.defaultRoot;
     try {
         const resp = await api.fetchApi(`${config.endpoint}?folder=${encodeURIComponent(folderSpec)}`);
-        if (!resp.ok) return null;
+        if (!resp.ok || currentSeq !== node._adnSyncSeq) return null;
 
         const data = await resp.json();
+        if (currentSeq !== node._adnSyncSeq) return null;
         const rawFiles = Array.isArray(data.files) ? data.files : [];
         const displayFiles = rawFiles.length > 0
             ? rawFiles
@@ -763,21 +768,40 @@ const domMenuObserver = new MutationObserver((mutations) => {
                 }
             }
 
-            // Intercept LiteGraph classic .litecontextmenu ONLY when triggered by sub_folder / output_subfolder
+            // Intercept LiteGraph classic .litecontextmenu for folder cascade or active file highlighting
             const liteMenu = added.matches?.(".litecontextmenu") ? added : added.querySelector?.(".litecontextmenu");
-            if (liteMenu && activeFolderContext) {
-                const rect = liteMenu.getBoundingClientRect();
-                const { node, folderWidget, config } = activeFolderContext;
-                activeFolderContext = null;
-                liteMenu.remove();
-                openHierarchicalPickerForNode(
-                    node,
-                    folderWidget,
-                    config,
-                    rect.left || 150,
-                    rect.top || 150
-                );
+            if (liteMenu) {
+                if (activeFolderContext) {
+                    const rect = liteMenu.getBoundingClientRect();
+                    const { node, folderWidget, config } = activeFolderContext;
+                    activeFolderContext = null;
+                    liteMenu.remove();
+                    openHierarchicalPickerForNode(
+                        node,
+                        folderWidget,
+                        config,
+                        rect.left || 150,
+                        rect.top || 150
+                    );
+                } else if (window._adnActiveFileWidget) {
+                    const activeVal = String(window._adnActiveFileWidget.value || "");
+                    window._adnActiveFileWidget = null;
+
+                    // Highlight the currently selected file entry persistently in the LiteGraph dropdown
+                    requestAnimationFrame(() => {
+                        const entries = liteMenu.querySelectorAll(".litemenu-entry");
+                        for (const entry of entries) {
+                            if (entry.textContent?.trim() === activeVal) {
+                                entry.style.backgroundColor = "rgba(65, 130, 220, 0.35)";
+                                entry.style.fontWeight = "600";
+                                entry.scrollIntoView({ block: "nearest" });
+                                break;
+                            }
+                        }
+                    });
+                }
             }
+            
         }
     }
 });
@@ -819,13 +843,14 @@ app.registerExtension({
             return origFolderMouse ? origFolderMouse.apply(this, arguments) : undefined;
         };
 
-        // Clear activeFolderContext when clicking on the file widget so its native menu opens normally
+        // Track active file widget when clicked in LiteGraph classic so the current value can be highlighted
         if (config.fileWidget) {
             const fileWidget = node.widgets?.find((w) => w.name === config.fileWidget);
             if (fileWidget) {
                 const origFileMouse = fileWidget.mouse;
                 fileWidget.mouse = function () {
                     activeFolderContext = null;
+                    window._adnActiveFileWidget = fileWidget;
                     return origFileMouse ? origFileMouse.apply(this, arguments) : undefined;
                 };
             }
@@ -833,24 +858,37 @@ app.registerExtension({
 
         // Synchronize folder state immediately and fetch file list when sub_folder changes
         if (config.endpoint) {
+            node._adnIsConfiguring = false;
+
             watchWidgetValue(folderWidget, () => {
                 refreshStateFromWidget();
+                // Do not reset file selection while ComfyUI is restoring workflow widget values
+                if (node._adnIsConfiguring) return;
                 syncNodeFolderFiles(node, false);
             });
+
+            const initialSyncTimer = setTimeout(() => {
+                if (node._adnIsConfiguring) return;
+                refreshStateFromWidget();
+                syncNodeFolderFiles(node, true);
+            }, 150);
 
             // Re-sync after workflow load / node configuration (preserving saved file selection)
             const origConfigure = node.configure;
             node.configure = function () {
-                const res = origConfigure ? origConfigure.apply(this, arguments) : undefined;
+                clearTimeout(initialSyncTimer);
+                node._adnIsConfiguring = true;
+                let res;
+                try {
+                    res = origConfigure ? origConfigure.apply(this, arguments) : undefined;
+                } finally {
+                    node._adnIsConfiguring = false;
+                }
                 refreshStateFromWidget();
                 syncNodeFolderFiles(node, true);
                 return res;
             };
-
-            setTimeout(() => {
-                refreshStateFromWidget();
-                syncNodeFolderFiles(node, true);
-            }, 150);
         }
+        
     },
 });

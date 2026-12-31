@@ -38,19 +38,11 @@ For detailed information refer to the node informations ℹ️.
 
 ---
 
-###  Geolocation & Metadata Management
+###  Metadata & Geotagging
 
 **Nodes:** `Metadata Builder (ADN)`, `Metadata Helper (ADN)`, `GetOSM Coordinate (ADN)`
 
-- **Get OSM Coordinates:** Queries OpenStreetMap (`Nominatim`) to retrieve accurate latitude and longitude coordinates from a place name or address. These coordinates can be passed downstream to embed standard GPS location tags directly into your output files.
-- **Metadata Builder (ADN):** Creates chained, single key-value metadata entries. Ideal for dynamically constructing custom fields—such as prompts, seed values, author credits, or GPS coordinates—before writing them to a file.
-- **Metadata Helper (ADN):** Bundles up to 10 custom tags, the current ISO timestamp, and an embedded JPEG cover thumbnail directly into saved image, audio, or video files. Using standardized metadata ensures your generated assets remain searchable, organized, and display rich previews in media players and file explorers.
-
-<br>
-
-<p align="center">
-  <img src="./docs/image-load-save-tags.jpg?raw=true" width="700" alt="ComfyUI ADN Media I/O Overview" />
-</p>
+The node GetOSM Coordinates query OpenStreetMap (`Nominatim`) to retrieve latitude and longitude coordinates from a place name or address. Use **Metadata Builder (ADN)** for single chained key-value entries, or **Metadata Helper (ADN)** to bundle up to 5 custom tags, the current ISO date, and a JPEG cover thumbnail directly into saved image, audio, or video files.
 
 > **IMPORTANT – 64 KB Metadata Limit:**  
 > Total embedded metadata (including the ComfyUI workflow) cannot exceed **64 KB**. Because complex workflows frequently exceed this limit on their own, verify your workflow size before enabling `save_workflow`. If export errors occur, disable workflow saving or reduce custom metadata size.
@@ -78,7 +70,7 @@ For detailed information refer to the node informations ℹ️.
 | `Comment`     | -                        | :heavy_check_mark:       | -                           | Additional notes, credits, or free-form remarks (`Title Case`).                               |
 | `thumbnail`   | -                        | :heavy_check_mark: `(4)` | :heavy_check_mark: `(5)`    | Embedded cover art JPEG Data URI (`data:image/jpeg;base64,...`) generated from `image`.       |
 
-### Container & InstallationMapping Notes
+### Container & Mapping Notes
 
 * **`(1)` Video Container Support (`MKV` / `WebM` vs. `MP4` / `MOV`):** Standard descriptive tags (`title`, `author`/`artist`, `date`, `genre`, `description`) are natively written and recognized across **MKV** and **WebM** containers (via Matroska/Vorbis tags in VLC, ExifToolGUI, and **Video Loader (ADN)**). On **MP4** and **MOV**, QuickTime/iTunes atom restrictions may prevent standard readers from displaying all text tags unless stored in QuickTime-specific atoms.
 * **`(2)` Audio Keys in Video (`MKV` / `WebM`):** Because **Video Saver (ADN)** normalizes incoming JSON keys to lowercase, passing `Artist` or `Album` is also accepted by **MKV** and **WebM** containers alongside `title`, `date`, and `genre`.
@@ -92,16 +84,10 @@ For detailed information refer to the node informations ℹ️.
 
 ## Installation
 
-### Via ComfyUI-Manager
-
-First, check if the nodes are available via **ComfyUI Manager**.
-
- If not, follow the manual installation steps below:
-
-### Via ComfyUI-Manager GIT URL
+### Via ComfyUI-Manager (Recommended)
 
 1. Open **ComfyUI-Manager** from the main ComfyUI menu.
-2. Click **Install via Git URL** *(shall be enabled in your Manager settings)*.
+2. Click **Install via Git URL** *(if enabled in your Manager settings)*.
 3. Paste the repository URL, install, and restart ComfyUI.
 
 ### Manual Installation
@@ -120,8 +106,6 @@ First, check if the nodes are available via **ComfyUI Manager**.
    pip install -r requirements.txt
    ```
 4. Restart ComfyUI.
-
-<br>
 
 > **Important – Upgrading:**  
 > In-place updates are not supported. To upgrade to a newer version, delete the existing extension folder inside `custom_nodes` and perform a fresh installation.

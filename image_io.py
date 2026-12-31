@@ -43,7 +43,7 @@ from PIL.PngImagePlugin import PngInfo  # Embedding text and workflow chunks int
 import piexif                           # Reading and writing binary EXIF metadata tags
 
 import folder_paths                     # ComfyUI directory resolution (temp)
-from aiohttp import web                 # Lightweight HTTP API route responses  <-- AJOUTER CETTE LIGNE
+from aiohttp import web                 # Lightweight HTTP API route responses
 from server import PromptServer         # Retrieving server port and client ID for batch queuing
 from comfy.cli_args import args         # Accessing ComfyUI startup flags (e.g., --disable-metadata)
 

@@ -79,7 +79,7 @@ function getHoverTooltip() {
  * Hides the floating hover preview tooltip.
  */
 function hideHoverPreview() {
-    if (hoverTooltip) {
+    if (hoverTooltip && hoverTooltip.style.display !== "none") {
         hoverTooltip.style.display = "none";
     }
 }
@@ -103,34 +103,6 @@ async function fetchSourceImageDimensions(subfolder, filename) {
         console.warn("[ADN_Image_Loader] Failed to fetch source image dimensions:", err);
     }
     return null;
-}
-
-/**
- * Computes the vertical space currently occupied by all other widgets and slots on the node.
- */
-function getOccupiedNodeHeight(node, previewWidget) {
-    const titleHeight = LiteGraph?.NODE_TITLE_HEIGHT || 30;
-    const slotHeight = LiteGraph?.NODE_SLOT_HEIGHT || 20;
-    const inputCount = Array.isArray(node.inputs) ? node.inputs.length : 0;
-    const outputCount = Array.isArray(node.outputs) ? node.outputs.length : 0;
-    const slotsHeight = Math.max(inputCount, outputCount) * slotHeight;
-
-    let widgetsHeight = 0;
-    const nodeWidth = Array.isArray(node.size) ? node.size[0] : 260;
-
-    if (Array.isArray(node.widgets)) {
-        for (const w of node.widgets) {
-            if (!w || w === previewWidget || w.hidden) continue;
-            if (typeof w.computeSize === "function") {
-                const sz = w.computeSize(nodeWidth);
-                widgetsHeight += (Array.isArray(sz) ? sz[1] : 20) + 4;
-            } else {
-                widgetsHeight += (LiteGraph?.NODE_WIDGET_HEIGHT || 20) + 4;
-            }
-        }
-    }
-
-    return titleHeight + Math.max(slotsHeight, widgetsHeight) + 12;
 }
 
 /**
@@ -162,9 +134,17 @@ function ensureImagePreviewWidget(node) {
         lineHeight: "14px", marginTop: "4px", flex: "0 0 auto",
         textAlign: "center", display: "none", userSelect: "none",
     });
+    const savedNameEl = document.createElement("div");
+    Object.assign(savedNameEl.style, {
+        color: "var(--input-text, #ccc)", fontSize: "11px", fontFamily: "sans-serif",
+        lineHeight: "14px", marginTop: "2px", flex: "0 0 auto",
+        textAlign: "center", display: "none", userSelect: "text",
+        width: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
+    });
     frame.appendChild(imgEl);
     box.appendChild(frame);
     box.appendChild(dimEl);
+    box.appendChild(savedNameEl);
 
     node.addDOMWidget?.("adn_image_preview", "custom", box, {
         serialize: false,
@@ -191,7 +171,8 @@ function ensureImagePreviewWidget(node) {
     node._adnImageWrap = frame;
     node._adnImageElement = imgEl;
     node._adnDimElement = dimEl;
-    return { imgEl, dimEl };
+    node._adnSavedNameElement = savedNameEl;
+    return { imgEl, dimEl, savedNameEl };
 }
 
 /**
@@ -255,15 +236,10 @@ function resolveContextForFilename(filename) {
     return anyLoader ? anyLoader._adnFolderState : null;
 }
 
-// Global mousemove listener supporting LiteGraph (.litecontextmenu) and ComfyUI V2 / PrimeVue dropdowns
-document.addEventListener("mousemove", (e) => {
+// Global pointermove listener supporting LiteGraph (.litecontextmenu) and ComfyUI V2 / PrimeVue dropdowns
+document.addEventListener("pointermove", (e) => {
     const target = e.target instanceof Element ? e.target : e.target?.parentElement;
-    if (!target) {
-        hideHoverPreview();
-        return;
-    }
-
-    const menuEl = target.closest(
+    const menuEl = target?.closest?.(
         ".litecontextmenu, .p-select-overlay, .p-listbox, .p-popover, [role='listbox']"
     );
     if (!menuEl) {
@@ -314,7 +290,7 @@ document.addEventListener("mousemove", (e) => {
 }, true);
 
 // Hide tooltip when clicking anywhere
-document.addEventListener("mousedown", () => {
+document.addEventListener("pointerdown", () => {
     hideHoverPreview();
 }, true);
 
@@ -457,7 +433,25 @@ app.registerExtension({
         // 3. IMAGE SAVER NODE (ADN_Image_Saver_Node)
         // =====================================================================
         if (node.comfyClass === "ADN_Image_Saver_Node") {
-            ensureImagePreviewWidget(node);
+            const { imgEl, dimEl } = ensureImagePreviewWidget(node);
+
+            // Append the saved filename on the same single line as the dimensions ("WxH - filename")
+            const origOnLoad = imgEl.onload;
+            imgEl.onload = function () {
+                if (origOnLoad) origOnLoad.apply(this, arguments);
+                const savedLabel = node._adnSavedFilename;
+                if (savedLabel && dimEl) {
+                    const dims = dimEl.textContent?.trim();
+                    const fullText = dims ? `${dims} / ${savedLabel}` : savedLabel;
+                    dimEl.textContent = fullText;
+                    dimEl.title = fullText;
+                    dimEl.style.overflow = "hidden";
+                    dimEl.style.textOverflow = "ellipsis";
+                    dimEl.style.whiteSpace = "nowrap";
+                    dimEl.style.width = "100%";
+                    dimEl.style.display = "block";
+                }
+            };
 
             const origOnExecuted = node.onExecuted;
             node.onExecuted = function (output) {
@@ -467,6 +461,9 @@ app.registerExtension({
                 const imgList = output?.adn_images || output?.ui?.adn_images;
                 if (Array.isArray(imgList) && imgList.length > 0) {
                     const first = imgList[0];
+                    node._adnSavedFilename = imgList.length > 1
+                        ? `${first.filename} (+${imgList.length - 1})`
+                        : first.filename;
                     if (node._adnImageElement) {
                         node._adnImageElement.dataset.rawFile = "";
                     }
@@ -474,6 +471,7 @@ app.registerExtension({
                 }
             };
         }
+        
     },
 });
 

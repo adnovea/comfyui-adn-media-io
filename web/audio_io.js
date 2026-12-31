@@ -32,6 +32,7 @@ const audioInfoCache = new Map();
 
 /**
  * Formats duration in seconds and sample rate in Hz into "M:SS - XX.XkHz" (e.g., "3:05 - 44.1kHz").
+ * changed into "XX.XkHz" (e.g., "44.1kHz").
  */
 function formatAudioInfo(durationSec, sampleRateHz) {
     if (!sampleRateHz || sampleRateHz <= 0) return "";
@@ -40,7 +41,8 @@ function formatAudioInfo(durationSec, sampleRateHz) {
     const seconds = String(totalSec % 60).padStart(2, "0");
 
     const khzVal = Number((sampleRateHz / 1000).toFixed(2));
-    return `${minutes}:${seconds} - ${khzVal}kHz`;
+    return `${khzVal}kHz`;
+//    return `${minutes}:${seconds} / ${khzVal}kHz`;
 }
 
 /**
@@ -139,7 +141,7 @@ function hideHoverPreview() {
         hoverThumb.style.display = "none";
         hoverThumb.removeAttribute("src");
     }
-    if (hoverTooltip) {
+    if (hoverTooltip && hoverTooltip.style.display !== "none") {
         hoverTooltip.style.display = "none";
     }
 }
@@ -208,15 +210,10 @@ function resolveContextForFilename(filename) {
     return anyLoader ? anyLoader._adnFolderState : null;
 }
 
-// Global mousemove listener supporting LiteGraph (.litecontextmenu) and ComfyUI V2 / PrimeVue dropdowns
-document.addEventListener("mousemove", (e) => {
+// Global pointermove listener supporting LiteGraph (.litecontextmenu) and ComfyUI V2 / PrimeVue dropdowns
+document.addEventListener("pointermove", (e) => {
     const target = e.target instanceof Element ? e.target : e.target?.parentElement;
-    if (!target) {
-        hideHoverPreview();
-        return;
-    }
-
-    const menuEl = target.closest(
+    const menuEl = target?.closest?.(
         ".litecontextmenu, .p-select-overlay, .p-listbox, .p-popover, [role='listbox']"
     );
     if (!menuEl) {
@@ -278,7 +275,7 @@ document.addEventListener("mousemove", (e) => {
 }, true);
 
 // Stop hover audio and hide tooltip when clicking anywhere
-document.addEventListener("mousedown", () => {
+document.addEventListener("pointerdown", () => {
     hideHoverPreview();
 }, true);
 
@@ -352,12 +349,29 @@ app.registerExtension({
             });
             saverContainer.appendChild(saverInfoEl);
 
+            const saverNameEl = document.createElement("div");
+            Object.assign(saverNameEl.style, {
+                color: "var(--input-text, #ccc)",
+                fontSize: "11px",
+                fontFamily: "sans-serif",
+                lineHeight: "14px",
+                flex: "0 0 auto",
+                textAlign: "center",
+                display: "none",
+                userSelect: "text",
+                width: "100%",
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+                whiteSpace: "nowrap",
+            });
+            saverContainer.appendChild(saverNameEl);
+
             let hasSaverCover = false;
             if (typeof node.addDOMWidget === "function") {
                 node.addDOMWidget("audio_saver_preview", "custom", saverContainer, {
                     serialize: false,
                     hideOnZoom: false,
-                    getMinHeight: () => (hasSaverCover ? 140 : 62),
+                    getMinHeight: () => (hasSaverCover ? 156 : 78),
                 });
             }
 
@@ -383,8 +397,15 @@ app.registerExtension({
                         fetchCachedAudioInfo(folderSpec, first.filename, true),
                     ]);
 
-                    if (infoText) {
-                        saverInfoEl.textContent = infoText;
+                    // Display duration/sample rate and saved filename on a single line
+                    const combinedInfo = [infoText, first.filename].filter(Boolean).join(" / ");
+                    if (combinedInfo) {
+                        saverInfoEl.textContent = combinedInfo;
+                        saverInfoEl.title = combinedInfo;
+                        saverInfoEl.style.overflow = "hidden";
+                        saverInfoEl.style.textOverflow = "ellipsis";
+                        saverInfoEl.style.whiteSpace = "nowrap";
+                        saverInfoEl.style.width = "100%";
                         saverInfoEl.style.display = "block";
                     } else {
                         saverInfoEl.style.display = "none";
