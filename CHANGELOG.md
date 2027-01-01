@@ -3,6 +3,7 @@
 # Version 1.0.1
 
 Fix wrong file selection after workflow reload
+Fix image missing in ComfyUI resources
 Add selected file highlight in file list
 Add saved file name under preview in Saver nodes
 

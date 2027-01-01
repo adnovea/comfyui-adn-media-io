@@ -1,16 +1,17 @@
 /* ==============================================================================
   Module Name   : image_loader.js
   Author        : ADN
-  Version       : 2.3.0
+  Version       : 2.4.0
   Date          : December 2026
   Environment   : ComfyUI (Custom Nodes - LiteGraph & Nodes 2.0)
   Dependencies  : ./folder_io.js, /view ComfyUI endpoint, /adn/image_size
 
   Description :
-    ComfyUI frontend extension for ADN_Image_Loader_Node, ADN_Image_Loader_Batch_Node,
-    and ADN_Image_Saver_Node providing inline node thumbnail previews that fill the
-    available node space cleanly in both LiteGraph and Nodes 2.0 without resizing
-    the node, plus a floating hover thumbnail tooltip in filename dropdowns.
+    ComfyUI frontend extension for ADN_Image_Loader_Node and
+    ADN_Image_Loader_Batch_Node providing inline node thumbnail previews that
+    fill the available node space cleanly in both LiteGraph and Nodes 2.0
+    without resizing the node, plus a floating hover thumbnail tooltip in
+    filename dropdowns.
    ============================================================================== */
 
 import { app } from "../../scripts/app.js";
@@ -22,7 +23,7 @@ import {
     syncNodeFolderFiles,
 } from "./folder_io.js";
 
-// Shared floating tooltip element for hover previews in the file dropdown
+// Shared floating tooltip elements for hover previews in file dropdowns
 let hoverTooltip = null;
 let hoverImg = null;
 let hoverLabel = null;
@@ -106,45 +107,64 @@ async function fetchSourceImageDimensions(subfolder, filename) {
 }
 
 /**
- * Create or retrieve the embedded image preview and source dimensions DOM widget on a ComfyUI node.
+ * Creates or retrieves the embedded image preview and source dimensions DOM widget on a ComfyUI node.
  */
 function ensureImagePreviewWidget(node) {
     if (node._adnImageElement) {
         return { imgEl: node._adnImageElement, dimEl: node._adnDimElement };
     }
+
     const box = document.createElement("div");
     Object.assign(box.style, {
-        width: "100%", height: "100%", minHeight: "0", padding: "4px 6px",
-        boxSizing: "border-box", display: "flex", flexDirection: "column",
-        alignItems: "center", justifyContent: "center", overflow: "hidden",
+        width: "100%",
+        height: "100%",
+        minHeight: "0",
+        padding: "4px 6px",
+        boxSizing: "border-box",
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
+        justifyContent: "center",
+        overflow: "hidden",
     });
+
     const frame = document.createElement("div");
     Object.assign(frame.style, {
-        position: "relative", width: "100%", flex: "1 1 0%",
-        minHeight: "0", overflow: "hidden", borderRadius: "4px", display: "none",
+        position: "relative",
+        width: "100%",
+        flex: "1 1 0%",
+        minHeight: "0",
+        overflow: "hidden",
+        borderRadius: "4px",
+        display: "none",
     });
+
     const imgEl = document.createElement("img");
     Object.assign(imgEl.style, {
-        position: "absolute", inset: "0", width: "100%", height: "100%",
-        objectFit: "contain", display: "block",
+        position: "absolute",
+        inset: "0",
+        width: "100%",
+        height: "100%",
+        objectFit: "contain",
+        display: "block",
     });
+
     const dimEl = document.createElement("div");
     Object.assign(dimEl.style, {
-        color: "var(--input-text, #aaa)", fontSize: "11px", fontFamily: "sans-serif",
-        lineHeight: "14px", marginTop: "4px", flex: "0 0 auto",
-        textAlign: "center", display: "none", userSelect: "none",
+        color: "var(--input-text, #aaa)",
+        fontSize: "11px",
+        fontFamily: "sans-serif",
+        lineHeight: "14px",
+        marginTop: "4px",
+        flex: "0 0 auto",
+        textAlign: "center",
+        display: "none",
+        userSelect: "none",
     });
-    const savedNameEl = document.createElement("div");
-    Object.assign(savedNameEl.style, {
-        color: "var(--input-text, #ccc)", fontSize: "11px", fontFamily: "sans-serif",
-        lineHeight: "14px", marginTop: "2px", flex: "0 0 auto",
-        textAlign: "center", display: "none", userSelect: "text",
-        width: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
-    });
+
     frame.appendChild(imgEl);
     box.appendChild(frame);
     box.appendChild(dimEl);
-    box.appendChild(savedNameEl);
 
     node.addDOMWidget?.("adn_image_preview", "custom", box, {
         serialize: false,
@@ -160,6 +180,7 @@ function ensureImagePreviewWidget(node) {
         }
         app.graph?.setDirtyCanvas(true, true);
     };
+
     imgEl.onerror = () => {
         frame.style.display = "none";
         imgEl.removeAttribute("src");
@@ -168,11 +189,11 @@ function ensureImagePreviewWidget(node) {
         dimEl.dataset.pendingDim = "";
         app.graph?.setDirtyCanvas(true, true);
     };
+
     node._adnImageWrap = frame;
     node._adnImageElement = imgEl;
     node._adnDimElement = dimEl;
-    node._adnSavedNameElement = savedNameEl;
-    return { imgEl, dimEl, savedNameEl };
+    return { imgEl, dimEl };
 }
 
 /**
@@ -428,50 +449,5 @@ app.registerExtension({
                 });
             }
         }
-
-        // =====================================================================
-        // 3. IMAGE SAVER NODE (ADN_Image_Saver_Node)
-        // =====================================================================
-        if (node.comfyClass === "ADN_Image_Saver_Node") {
-            const { imgEl, dimEl } = ensureImagePreviewWidget(node);
-
-            // Append the saved filename on the same single line as the dimensions ("WxH - filename")
-            const origOnLoad = imgEl.onload;
-            imgEl.onload = function () {
-                if (origOnLoad) origOnLoad.apply(this, arguments);
-                const savedLabel = node._adnSavedFilename;
-                if (savedLabel && dimEl) {
-                    const dims = dimEl.textContent?.trim();
-                    const fullText = dims ? `${dims} / ${savedLabel}` : savedLabel;
-                    dimEl.textContent = fullText;
-                    dimEl.title = fullText;
-                    dimEl.style.overflow = "hidden";
-                    dimEl.style.textOverflow = "ellipsis";
-                    dimEl.style.whiteSpace = "nowrap";
-                    dimEl.style.width = "100%";
-                    dimEl.style.display = "block";
-                }
-            };
-
-            const origOnExecuted = node.onExecuted;
-            node.onExecuted = function (output) {
-                if (origOnExecuted) origOnExecuted.apply(this, arguments);
-                node.imgs = null;
-                node.imageIndex = null;
-                const imgList = output?.adn_images || output?.ui?.adn_images;
-                if (Array.isArray(imgList) && imgList.length > 0) {
-                    const first = imgList[0];
-                    node._adnSavedFilename = imgList.length > 1
-                        ? `${first.filename} (+${imgList.length - 1})`
-                        : first.filename;
-                    if (node._adnImageElement) {
-                        node._adnImageElement.dataset.rawFile = "";
-                    }
-                    renderNodePreview(node, first.filename, first.subfolder || "", first.type || "output");
-                }
-            };
-        }
-        
     },
 });
-

@@ -880,7 +880,7 @@ class Image_Saver_Node:
             final_out_path = f"[NOT SAVED] {final_out_path}"
 
         return {
-            "ui": {"adn_images": ui_images},
+            "ui": {"images": ui_images},
             "result": (final_out_path,),
         }
 

@@ -44,6 +44,9 @@ For detailed information refer to the node informations ℹ️.
 
 The node GetOSM Coordinates query OpenStreetMap (`Nominatim`) to retrieve latitude and longitude coordinates from a place name or address. Use **Metadata Builder (ADN)** for single chained key-value entries, or **Metadata Helper (ADN)** to bundle up to 5 custom tags, the current ISO date, and a JPEG cover thumbnail directly into saved image, audio, or video files.
 
+> **IMPORTANT – USER_AGENT:**  
+> Provide a unique application name or contact email in the HTTP request header (User-Agent), otherwise Nominatim will throttle or block your requests. Rate limit: 1 request per second maximum.
+>
 > **IMPORTANT – 64 KB Metadata Limit:**  
 > Total embedded metadata (including the ComfyUI workflow) cannot exceed **64 KB**. Because complex workflows frequently exceed this limit on their own, verify your workflow size before enabling `save_workflow`. If export errors occur, disable workflow saving or reduce custom metadata size.
 
@@ -84,10 +87,16 @@ The node GetOSM Coordinates query OpenStreetMap (`Nominatim`) to retrieve latitu
 
 ## Installation
 
-### Via ComfyUI-Manager (Recommended)
+###Via ComfyUI-Manager
+
+First, check if the nodes are available via **ComfyUI Manager**.
+
+ If not, try GIT URL or the manual installation steps below:
+
+### Via ComfyUI-Manager GIT URL
 
 1. Open **ComfyUI-Manager** from the main ComfyUI menu.
-2. Click **Install via Git URL** *(if enabled in your Manager settings)*.
+2. Click **Install via Git URL** *(shall be enabled in your Manager settings)*.
 3. Paste the repository URL, install, and restart ComfyUI.
 
 ### Manual Installation
@@ -108,4 +117,4 @@ The node GetOSM Coordinates query OpenStreetMap (`Nominatim`) to retrieve latitu
 4. Restart ComfyUI.
 
 > **Important – Upgrading:**  
-> In-place updates are not supported. To upgrade to a newer version, delete the existing extension folder inside `custom_nodes` and perform a fresh installation.
+> GIT or manual installation updating is not supported. To upgrade to a newer version, delete the existing extension folder inside `custom_nodes` and perform a fresh installation.
