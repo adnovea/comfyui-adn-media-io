@@ -21,9 +21,10 @@ NODE_MODULES = [
     ".folder_io",           # Shared directory scanning, path resolution, and media listing API routes
     ".audio_io",            # Audio load/save utility nodes
     ".image_io",            # Image load/save utility nodes
+    ".video_io",            # Video load/save utility nodes
     ".metadata",            # Metadata construction node
     ".osm_locator",         # OpenStreetMap Nominatim API coordinates lookup node
-    ".video_io",            # Video load/save utility nodes
+    ".html2image",          # Superimpose HTML page to image
 ]
 
 NODE_CLASS_MAPPINGS = {}

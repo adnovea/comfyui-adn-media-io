@@ -1,5 +1,9 @@
 ### CHANGE LOG 
 
+# Version 1.0.2
+
+Add HTML 2 Image for image tagging an album Cover generation
+
 # Version 1.0.1
 
 Fix wrong file selection after workflow reload

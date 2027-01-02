@@ -2,3 +2,5 @@ soundfile
 piexif
 opencv-python
 requests
+
+playwright
