@@ -52,7 +52,7 @@ def ensure_playwright():
     try:
         from playwright.sync_api import sync_playwright
     except ImportError:
-        print("[ADN_HTML_2_Image] Auto-installing playwright...")
+        print("[ADN_HTML2Image_Node] Auto-installing playwright...")
         subprocess.check_call([sys.executable, "-m", "pip", "install", "playwright"])
         subprocess.check_call([sys.executable, "-m", "playwright", "install", "chromium"])
         from playwright.sync_api import sync_playwright
@@ -88,11 +88,11 @@ def _render_in_isolated_thread(rendered_html, width, height):
     except Exception as e:
         err_msg = str(e)
         if "Executable doesn't exist" in err_msg:
-            print("[ADN_HTML_2_Image] Downloading Chromium browser...")
+            print("[ADN_HTML2Image_Node] Downloading Chromium browser...")
             subprocess.check_call([sys.executable, "-m", "playwright", "install", "chromium"])
             return run_browser()
         elif "Target page, context or browser has been closed" in err_msg or "Host system is missing dependencies" in err_msg:
-            print("[ADN_HTML_2_Image] Attempting to install Linux system dependencies (install-deps)...")
+            print("[ADN_HTML2Image_Node] Attempting to install Linux system dependencies (install-deps)...")
             try:
                 subprocess.check_call([sys.executable, "-m", "playwright", "install-deps", "chromium"])
                 return run_browser()
@@ -103,7 +103,7 @@ def _render_in_isolated_thread(rendered_html, width, height):
                 ) from dep_err
         raise e
 
-class ADN_HTML_2_Image:
+class ADN_HTML2Image_Node:
     @classmethod
     def INPUT_TYPES(cls):
         return {
@@ -217,7 +217,7 @@ class ADN_HTML_2_Image:
                 if isinstance(parsed, dict):
                     meta = parsed
             except Exception as e:
-                print(f"[ADN_HTML_2_Image] Error parsing metadata_json: {e}")
+                print(f"[ADN_HTML2Image_Node] Error parsing metadata_json: {e}")
 
         # 2. Extract background image (Priority: 'image' input > 'metadata_json["thumbnail"]')
         base_img = None
@@ -227,7 +227,7 @@ class ADN_HTML_2_Image:
             try:
                 base_img = self.base64_to_pil(meta["thumbnail"]).convert("RGBA")
             except Exception as e:
-                print(f"[ADN_HTML_2_Image] Failed to decode thumbnail from metadata_json: {e}")
+                print(f"[ADN_HTML2Image_Node] Failed to decode thumbnail from metadata_json: {e}")
 
         # 3. Substitute ${TEXTx} placeholders in HTML template
         rendered_html = self.substitute_placeholders(active_html, variables, meta)
@@ -262,9 +262,9 @@ class ADN_HTML_2_Image:
 
 
 NODE_CLASS_MAPPINGS = {
-    "ADN_HTML_2_Image": ADN_HTML_2_Image
+    "ADN_HTML2Image_Node": ADN_HTML2Image_Node
 }
 
 NODE_DISPLAY_NAME_MAPPINGS = {
-    "ADN_HTML_2_Image": "HTML to Image (ADN)"
+    "ADN_HTML2Image_Node": "HTML to Image (ADN)"
 }
